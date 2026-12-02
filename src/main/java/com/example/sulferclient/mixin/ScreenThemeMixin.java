@@ -1,6 +1,7 @@
 package com.example.sulferclient.mixin;
 
 import com.example.sulferclient.SulferVisuals;
+import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.gui.DrawContext;
 import net.minecraft.client.gui.screen.Screen;
 import net.minecraft.client.gui.screen.multiplayer.MultiplayerScreen;
@@ -24,11 +25,15 @@ public abstract class ScreenThemeMixin {
             DrawContext context, int mouseX, int mouseY, float delta, CallbackInfo ci) {
         Screen screen = (Screen) (Object) this;
         if (screen instanceof SelectWorldScreen) {
-            SulferVisuals.drawSubscreenHeader(context, screen.textRenderer, "SINGLEPLAYER", screen.width);
-            SulferVisuals.drawGlowBorder(context, 18, 55, screen.width - 36, Math.max(40, screen.height - 125));
+            SulferVisuals.drawSubscreenHeader(context, MinecraftClient.getInstance().textRenderer,
+                    "SINGLEPLAYER", screen.width);
+            SulferVisuals.drawGlowBorder(context, 18, 55, screen.width - 36,
+                    Math.max(40, screen.height - 125));
         } else if (screen instanceof MultiplayerScreen) {
-            SulferVisuals.drawSubscreenHeader(context, screen.textRenderer, "MULTIPLAYER", screen.width);
-            SulferVisuals.drawGlowBorder(context, 18, 55, screen.width - 36, Math.max(40, screen.height - 125));
+            SulferVisuals.drawSubscreenHeader(context, MinecraftClient.getInstance().textRenderer,
+                    "MULTIPLAYER", screen.width);
+            SulferVisuals.drawGlowBorder(context, 18, 55, screen.width - 36,
+                    Math.max(40, screen.height - 125));
         }
     }
 }
