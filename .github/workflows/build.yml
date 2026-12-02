@@ -2,8 +2,9 @@
 name: Build Fabric mod
 
 on:
+  pull_request:
   push:
-    branches: [ main, master ]
+    branches: [ main, master, sulfer-home-screen-refresh ]
   workflow_dispatch:
 
 permissions:
@@ -33,7 +34,7 @@ jobs:
       - name: Upload JAR files
         uses: actions/upload-artifact@v4
         with:
-          name: hudmod-jars
+          name: sulfer-client-jars
           path: build/libs/*.jar
           if-no-files-found: error
           retention-days: 14

@@ -1,4 +1,4 @@
-package com.example.hudmod;
+package com.example.sulferclient;
 
 import net.fabricmc.api.ClientModInitializer;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
@@ -9,6 +9,7 @@ import net.fabricmc.loader.api.FabricLoader;
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.font.TextRenderer;
 import net.minecraft.client.gui.DrawContext;
+import net.minecraft.client.gui.Click;
 import net.minecraft.client.gui.screen.Screen;
 import net.minecraft.client.gui.screen.TitleScreen;
 import net.minecraft.client.gui.screen.multiplayer.MultiplayerScreen;
@@ -19,6 +20,7 @@ import net.minecraft.client.option.KeyBinding;
 import net.minecraft.client.render.RenderTickCounter;
 import net.minecraft.client.util.InputUtil;
 import net.minecraft.text.Style;
+import net.minecraft.text.StyleSpriteSource;
 import net.minecraft.text.Text;
 import net.minecraft.util.Identifier;
 import org.lwjgl.glfw.GLFW;
@@ -29,18 +31,10 @@ import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
 
-public class HudModClient implements ClientModInitializer {
-    public static final String MOD_ID = "hudmod";
-    private static final Identifier SULFER_FONT = Identifier.of(MOD_ID, "mochi_boom");
-    private static final int[] THEMES = {
-            0xFFB58AFF, // purple
-            0xFFFF5577, // red/pink
-            0xFF39C8FF, // blue
-            0xFF42D68A, // green
-            0xFFFFBD45  // gold
-    };
-    private static final String[] THEME_NAMES = {"Purple", "Rose", "Blue", "Green", "Gold"};
-    private static int themeIndex = 0;
+public class SulferClientMod implements ClientModInitializer {
+    public static final String MOD_ID = "sulfer-client";
+    private static final Identifier LOGO_FONT = Identifier.of("minecraft", "uniform");
+    private static long menuOpenedAt = System.currentTimeMillis();
     private static final Path CONFIG_FILE =
             FabricLoader.getInstance().getConfigDir().resolve("sulfer-client-theme.txt");
 
@@ -51,37 +45,17 @@ public class HudModClient implements ClientModInitializer {
     private static boolean hudVisible = true;
     private static boolean autoSprint = false;
 
-    private static int accent() {
-        return THEMES[Math.floorMod(themeIndex, THEMES.length)];
-    }
-
     private static Text sulferText(String value) {
         return Text.literal(value);
     }
 
-    private static void loadTheme() {
-        try {
-            if (Files.exists(CONFIG_FILE)) {
-                themeIndex = Math.floorMod(Integer.parseInt(Files.readString(CONFIG_FILE).trim()), THEMES.length);
-            }
-        } catch (Exception ignored) {
-            themeIndex = 0;
-        }
-    }
-
-    private static void saveTheme() {
-        try {
-            Files.createDirectories(CONFIG_FILE.getParent());
-            Files.writeString(CONFIG_FILE, Integer.toString(themeIndex));
-        } catch (IOException ignored) {
-            // The theme still works for this session if saving is unavailable.
-        }
+    private static Text logoText(String value) {
+        return Text.literal(value).setStyle(Style.EMPTY.withFont(
+                new StyleSpriteSource.Font(LOGO_FONT)).withBold(true).withItalic(true));
     }
 
     @Override
     public void onInitializeClient() {
-        loadTheme();
-
         toggleHudKey = KeyBindingHelper.registerKeyBinding(new KeyBinding(
                 "key." + MOD_ID + ".toggle_hud", InputUtil.Type.KEYSYM, GLFW.GLFW_KEY_G, CATEGORY));
         toggleSprintKey = KeyBindingHelper.registerKeyBinding(new KeyBinding(
@@ -95,7 +69,7 @@ public class HudModClient implements ClientModInitializer {
         });
 
         HudElementRegistry.attachElementBefore(
-                VanillaHudElements.CHAT, Identifier.of(MOD_ID, "info_hud"), HudModClient::renderHud);
+                VanillaHudElements.CHAT, Identifier.of(MOD_ID, "info_hud"), SulferClientMod::renderHud);
     }
 
     private void onTick(MinecraftClient client) {
@@ -129,7 +103,7 @@ public class HudModClient implements ClientModInitializer {
         if (autoSprint) lines.add("Auto-Sprint: ON");
 
         TextRenderer renderer = client.textRenderer;
-        List<Text> styled = lines.stream().map(HudModClient::sulferText).toList();
+        List<Text> styled = lines.stream().map(SulferClientMod::sulferText).toList();
         int padding = 5;
         int lineHeight = 13;
         int x = 8, y = 8, maxWidth = 0;
@@ -137,10 +111,10 @@ public class HudModClient implements ClientModInitializer {
 
         context.fill(x - padding, y - padding, x + maxWidth + padding,
                 y + lines.size() * lineHeight + padding - 2, 0xB0101420);
-        context.fill(x - padding, y - padding, x + maxWidth + padding, y - padding + 2, accent());
+        context.fill(x - padding, y - padding, x + maxWidth + padding, y - padding + 2, 0xFFEDEDED);
         for (int i = 0; i < styled.size(); i++) {
             context.drawTextWithShadow(renderer, styled.get(i), x, y + i * lineHeight,
-                    i == 0 ? accent() : 0xFFFFFFFF);
+                    0xFFFFFFFF);
         }
     }
 
@@ -151,52 +125,43 @@ public class HudModClient implements ClientModInitializer {
 
         @Override
         protected void init() {
-            int buttonWidth = 230;
-            int buttonHeight = 23;
+            int buttonWidth = Math.min(390, this.width - 80);
+            int buttonHeight = 34;
             int x = (this.width - buttonWidth) / 2;
-            int y = this.height / 2 - 8;
-
-            // Top-right palette control: click to cycle through five accent colours.
-            this.addDrawableChild(ButtonWidget.builder(sulferText("✿"),
-                    button -> {
-                        themeIndex = (themeIndex + 1) % THEMES.length;
-                        saveTheme();
-                        button.setMessage(sulferText("✿"));
-                    }).dimensions(this.width - 36, 8, 28, 24).build());
+            int y = this.height / 2 - 4;
 
             this.addDrawableChild(ButtonWidget.builder(sulferText("Singleplayer"),
                     button -> this.client.setScreen(new SelectWorldScreen(this)))
                     .dimensions(x, y, buttonWidth, buttonHeight).build());
             this.addDrawableChild(ButtonWidget.builder(sulferText("Multiplayer"),
                     button -> this.client.setScreen(new MultiplayerScreen(this)))
-                    .dimensions(x, y + 28, buttonWidth, buttonHeight).build());
+                    .dimensions(x, y + 43, buttonWidth, buttonHeight).build());
             this.addDrawableChild(ButtonWidget.builder(sulferText("Options"),
                     button -> this.client.setScreen(new OptionsScreen(this, this.client.options)))
-                    .dimensions(x, y + 56, buttonWidth, buttonHeight).build());
+                    .dimensions(x, y + 86, buttonWidth, buttonHeight).build());
             this.addDrawableChild(ButtonWidget.builder(sulferText("Quit Game"),
                     button -> this.client.scheduleStop())
-                    .dimensions(x, y + 84, buttonWidth, buttonHeight).build());
+                    .dimensions(x, y + 129, buttonWidth, buttonHeight).build());
         }
 
         @Override
         public void render(DrawContext context, int mouseX, int mouseY, float delta) {
-            this.renderBackground(context, mouseX, mouseY, delta);
+            SulferVisuals.drawBackground(context, this.width, this.height);
+
             int centerX = this.width / 2;
-            int titleY = this.height / 2 - 83;
-            int color = accent();
+            int titleY = Math.max(38, this.height / 2 - 142);
+            Text logo = logoText("SULFER CLIENT");
+            SulferVisuals.drawGlowText(context, this.textRenderer, logo, centerX, titleY, 0xFFFFFFFF);
 
-            context.fill(centerX - 165, titleY - 12, centerX + 165, titleY + 43, 0xC0101420);
-            context.fill(centerX - 165, titleY - 12, centerX + 165, titleY - 8, color);
-            context.drawCenteredTextWithShadow(this.textRenderer,
-                    sulferText("SULFER CLIENT"), centerX, titleY, 0xFFFFFFFF);
-            context.drawCenteredTextWithShadow(this.textRenderer,
-                    sulferText("Minecraft 1.21.11  •  Fabric Edition"),
-                    centerX, titleY + 23, 0xFFD0C8E8);
-
+            int buttonWidth = Math.min(390, this.width - 80);
+            int buttonX = (this.width - buttonWidth) / 2;
+            int buttonY = this.height / 2 - 4;
+            for (int i = 0; i < 4; i++) {
+                int top = buttonY + i * 43;
+                SulferVisuals.drawGlowBorder(context, buttonX, top, buttonWidth, 34);
+            }
             super.render(context, mouseX, mouseY, delta);
-            context.drawCenteredTextWithShadow(this.textRenderer,
-                    sulferText("Theme: " + THEME_NAMES[themeIndex] + "  •  Click ✿ to change"),
-                    centerX, this.height - 28, color);
+
         }
     }
 }
