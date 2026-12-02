@@ -34,14 +34,6 @@ import java.util.List;
 public class SulferClientMod implements ClientModInitializer {
     public static final String MOD_ID = "sulfer-client";
     private static final Identifier LOGO_FONT = Identifier.of("minecraft", "uniform");
-    private static final int[] THEMES = {
-            0xFFE5E5E5, // matte white
-            0xFFB45CFF, // purple
-            0xFF29A8FF, // blue
-            0xFFFF3939  // red
-    };
-    private static final String[] THEME_NAMES = {"Matte", "Purple", "Blue", "Red"};
-    private static int themeIndex = 0;
     private static long menuOpenedAt = System.currentTimeMillis();
     private static final Path CONFIG_FILE =
             FabricLoader.getInstance().getConfigDir().resolve("sulfer-client-theme.txt");
@@ -53,10 +45,6 @@ public class SulferClientMod implements ClientModInitializer {
     private static boolean hudVisible = true;
     private static boolean autoSprint = false;
 
-    private static int accent() {
-        return THEMES[Math.floorMod(themeIndex, THEMES.length)];
-    }
-
     private static Text sulferText(String value) {
         return Text.literal(value);
     }
@@ -66,29 +54,8 @@ public class SulferClientMod implements ClientModInitializer {
                 new StyleSpriteSource.Font(LOGO_FONT)).withBold(true).withItalic(true));
     }
 
-    private static void loadTheme() {
-        try {
-            if (Files.exists(CONFIG_FILE)) {
-                themeIndex = Math.floorMod(Integer.parseInt(Files.readString(CONFIG_FILE).trim()), THEMES.length);
-            }
-        } catch (Exception ignored) {
-            themeIndex = 0;
-        }
-    }
-
-    private static void saveTheme() {
-        try {
-            Files.createDirectories(CONFIG_FILE.getParent());
-            Files.writeString(CONFIG_FILE, Integer.toString(themeIndex));
-        } catch (IOException ignored) {
-            // The theme still works for this session if saving is unavailable.
-        }
-    }
-
     @Override
     public void onInitializeClient() {
-        loadTheme();
-
         toggleHudKey = KeyBindingHelper.registerKeyBinding(new KeyBinding(
                 "key." + MOD_ID + ".toggle_hud", InputUtil.Type.KEYSYM, GLFW.GLFW_KEY_G, CATEGORY));
         toggleSprintKey = KeyBindingHelper.registerKeyBinding(new KeyBinding(
@@ -144,23 +111,16 @@ public class SulferClientMod implements ClientModInitializer {
 
         context.fill(x - padding, y - padding, x + maxWidth + padding,
                 y + lines.size() * lineHeight + padding - 2, 0xB0101420);
-        context.fill(x - padding, y - padding, x + maxWidth + padding, y - padding + 2, accent());
+        context.fill(x - padding, y - padding, x + maxWidth + padding, y - padding + 2, 0xFFEDEDED);
         for (int i = 0; i < styled.size(); i++) {
             context.drawTextWithShadow(renderer, styled.get(i), x, y + i * lineHeight,
-                    i == 0 ? accent() : 0xFFFFFFFF);
+                    0xFFFFFFFF);
         }
     }
 
     private static class SulferHomeScreen extends Screen {
-        private static final int[] STAR_SEEDS = {
-                13, 29, 47, 61, 83, 101, 127, 149, 173, 197, 223, 251,
-                277, 307, 331, 353, 379, 401, 431, 457, 479, 503, 523, 547,
-                571, 593, 617, 641, 661, 683, 709, 733, 757, 787, 809, 827
-        };
-
         private SulferHomeScreen() {
             super(sulferText("Sulfer Client"));
-            menuOpenedAt = System.currentTimeMillis();
         }
 
         @Override
@@ -184,82 +144,24 @@ public class SulferClientMod implements ClientModInitializer {
                     .dimensions(x, y + 129, buttonWidth, buttonHeight).build());
         }
 
-        private void drawCircle(DrawContext context, int cx, int cy, int radius, int color) {
-            for (int dy = -radius; dy <= radius; dy++) {
-                int half = (int) Math.floor(Math.sqrt(radius * radius - dy * dy));
-                context.fill(cx - half, cy + dy, cx + half + 1, cy + dy + 1, color);
-            }
-        }
-
-        private void drawRing(DrawContext context, int cx, int cy, int radius, int color) {
-            for (int dy = -radius; dy <= radius; dy++) {
-                int outer = (int) Math.floor(Math.sqrt(radius * radius - dy * dy));
-                int inner = (int) Math.floor(Math.sqrt(Math.max(0, (radius - 2) * (radius - 2) - dy * dy)));
-                context.fill(cx - outer, cy + dy, cx - inner + 1, cy + dy + 1, color);
-                context.fill(cx + inner, cy + dy, cx + outer + 1, cy + dy + 1, color);
-            }
-        }
-
-        private void renderStars(DrawContext context) {
-            long elapsed = System.currentTimeMillis() - menuOpenedAt;
-            for (int i = 0; i < STAR_SEEDS.length; i++) {
-                int seed = STAR_SEEDS[i];
-                double phase = elapsed / (2400.0 + (seed % 1700)) + seed;
-                int x = Math.floorMod(seed * 37, Math.max(1, this.width));
-                int baseY = Math.floorMod(seed * 71, Math.max(1, this.height));
-                int drift = (int) ((elapsed / (65.0 + seed % 80)) % Math.max(1, this.height));
-                int y = Math.floorMod(baseY + drift, Math.max(1, this.height));
-                int size = seed % 9 == 0 ? 2 : 1;
-                int alpha = 95 + (int) ((Math.sin(phase) + 1.0) * 75);
-                int color = (alpha << 24) | 0x00FFFFFF;
-                context.fill(x, y, x + size, y + size, color);
-            }
-        }
-
-        @Override
-        public boolean mouseClicked(Click click, boolean doubled) {
-            double mouseX = click.x();
-            double mouseY = click.y();
-            if (click.button() == 0) {
-                int cy = this.height - 28;
-                int startX = this.width - 112;
-                for (int i = 0; i < THEMES.length; i++) {
-                    int cx = startX + i * 28;
-                    if (Math.hypot(mouseX - cx, mouseY - cy) <= 11) {
-                        themeIndex = i;
-                        saveTheme();
-                        return true;
-                    }
-                }
-            }
-            return super.mouseClicked(click, doubled);
-        }
-
         @Override
         public void render(DrawContext context, int mouseX, int mouseY, float delta) {
-            context.fill(0, 0, this.width, this.height, 0xFF050608);
-            // Low-contrast horizontal light bands keep the background understated.
-            for (int i = 0; i < 8; i++) {
-                int y = this.height * (i + 1) / 9;
-                context.fill(0, y, this.width, y + 1, 0x12000000);
-            }
-            renderStars(context);
+            SulferVisuals.drawBackground(context, this.width, this.height);
 
             int centerX = this.width / 2;
             int titleY = Math.max(38, this.height / 2 - 142);
             Text logo = logoText("SULFER CLIENT");
-            context.drawCenteredTextWithShadow(this.textRenderer, logo, centerX, titleY, 0xFFFFFFFF);
-            context.fill(centerX - 120, titleY + 31, centerX + 120, titleY + 32, accent());
+            SulferVisuals.drawGlowText(context, this.textRenderer, logo, centerX, titleY, 0xFFFFFFFF);
 
+            int buttonWidth = Math.min(390, this.width - 80);
+            int buttonX = (this.width - buttonWidth) / 2;
+            int buttonY = this.height / 2 - 4;
+            for (int i = 0; i < 4; i++) {
+                int top = buttonY + i * 43;
+                SulferVisuals.drawGlowBorder(context, buttonX, top, buttonWidth, 34);
+            }
             super.render(context, mouseX, mouseY, delta);
 
-            int cy = this.height - 28;
-            int startX = this.width - 112;
-            for (int i = 0; i < THEMES.length; i++) {
-                int cx = startX + i * 28;
-                drawCircle(context, cx, cy, 8, THEMES[i]);
-                drawRing(context, cx, cy, 11, i == themeIndex ? 0xFFFFFFFF : 0xFF55585E);
-            }
         }
     }
 }
