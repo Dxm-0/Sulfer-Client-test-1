@@ -4,7 +4,7 @@ name: Build Fabric mod
 on:
   pull_request:
   push:
-    branches: [ main, master ]
+    branches: [ main, master, sulfer-home-screen-refresh ]
   workflow_dispatch:
 
 permissions:
