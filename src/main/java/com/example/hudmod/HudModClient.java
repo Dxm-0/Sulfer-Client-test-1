@@ -56,7 +56,7 @@ public class HudModClient implements ClientModInitializer {
     }
 
     private static Text sulferText(String value) {
-        return Text.literal(value).setStyle(Style.EMPTY.withFont(SULFER_FONT));
+        return Text.literal(value);
     }
 
     private static void loadTheme() {
