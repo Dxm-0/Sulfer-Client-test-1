@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "id": "hudmod",
+  "id": "sulfer-client",
   "version": "${version}",
   "name": "Sulfer Client",
   "description": "Sulfer Client matte black and white theme across home, singleplayer, multiplayer and options screens.",
@@ -11,7 +11,7 @@
   "environment": "client",
   "entrypoints": {
     "client": [
-      "com.example.hudmod.HudModClient"
+      "com.example.sulferclient.SulferClientMod"
     ]
   },
   "depends": {
