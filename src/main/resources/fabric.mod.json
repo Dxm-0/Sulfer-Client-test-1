@@ -2,18 +2,25 @@
   "schemaVersion": 1,
   "id": "hudmod",
   "version": "${version}",
-  "name": "HUD Mod",
-  "description": "Client-side HUD overlay with keybinds and auto-sprint.",
-  "authors": ["You"],
+  "name": "Sulfer Client",
+  "description": "Sulfer Client matte black and white theme across home, singleplayer, multiplayer and options screens.",
+  "authors": [
+    "You"
+  ],
   "license": "MIT",
   "environment": "client",
   "entrypoints": {
-    "client": ["com.example.hudmod.HudModClient"]
+    "client": [
+      "com.example.hudmod.HudModClient"
+    ]
   },
   "depends": {
     "fabricloader": ">=0.18.0",
     "minecraft": "~1.21.11",
     "java": ">=21",
     "fabric-api": "*"
-  }
+  },
+  "mixins": [
+    "sulfer-client.mixins.json"
+  ]
 }

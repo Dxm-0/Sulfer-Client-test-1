@@ -1,0 +1,14 @@
+{
+  "providers": [
+    {
+      "type": "ttf",
+      "file": "hudmod:font/mochi_boom_extrude.ttf",
+      "shift": [
+        0,
+        0
+      ],
+      "size": 11,
+      "oversample": 2.0
+    }
+  ]
+}
