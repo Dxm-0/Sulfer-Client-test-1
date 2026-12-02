@@ -238,7 +238,7 @@ public class HudModClient implements ClientModInitializer {
             // Low-contrast horizontal light bands keep the background understated.
             for (int i = 0; i < 8; i++) {
                 int y = this.height * (i + 1) / 9;
-                context.fill(0, y, this.width, y + 1, 0x120FFFFFF);
+                context.fill(0, y, this.width, y + 1, 0x12000000);
             }
             renderStars(context);
 
